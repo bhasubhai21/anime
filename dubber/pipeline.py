@@ -156,14 +156,16 @@ def process_part(ctx, p):
         tail = (tail + out)[-6:]
     st["tail"] = tail
     tts_cfg = ctx.tgt_cfg["tts"]
+    counted = tts_cfg.get("engine", "google") == "google"
     clips = []
     for seg, text in zip(segs, texts):
         if not text.strip():
             continue
-        if ctx.usage.would_exceed(len(text)):
+        if counted and ctx.usage.would_exceed(len(text)):
             raise Pause("monthly voice-character limit reached; run again next month or switch voice engine", False)
         clips.append({"start": seg["start"], "audio": ctx.eng.tts(text, tts_cfg)})
-        ctx.usage.add(len(text))
+        if counted:
+            ctx.usage.add(len(text))
     audio, stats = media.assemble(clips, plen, MAX_SPEEDUP)
     flac = ctx.tmp / f"part{p['i']}.flac"
     media.write_flac(flac, audio)

@@ -122,7 +122,7 @@ class Real:
     # ---- speech to text ----
     def transcribe(self, path, lang):
         key = os.environ["GROQ_API_KEY"]
-        model = os.getenv("GROQ_STT_MODEL", "whisper-large-v3")
+        model = os.getenv("GROQ_STT_MODEL") or "whisper-large-v3"
         with open(path, "rb") as f:
             r = _post("https://api.groq.com/openai/v1/audio/transcriptions", "transcription",
                       headers={"Authorization": f"Bearer {key}"},
@@ -134,8 +134,8 @@ class Real:
     # ---- text models ----
     def _llm(self, prompt):
         gem_key = os.getenv("GEMINI_API_KEY")
-        models = [os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
-                  os.getenv("GEMINI_MODEL_2", "gemini-flash-lite-latest")]
+        models = [os.getenv("GEMINI_MODEL") or "gemini-flash-latest",
+                  os.getenv("GEMINI_MODEL_2") or "gemini-flash-lite-latest"]
         if gem_key:
             for model in models:
                 try:
@@ -151,7 +151,7 @@ class Real:
         if groq:
             r = _post("https://api.groq.com/openai/v1/chat/completions", "backup text model", timeout=180,
                       headers={"Authorization": f"Bearer {groq}"},
-                      json={"model": os.getenv("GROQ_LLM_MODEL", "llama-3.3-70b-versatile"),
+                      json={"model": os.getenv("GROQ_LLM_MODEL") or "llama-3.3-70b-versatile",
                             "messages": [{"role": "user", "content": prompt}], "temperature": 0.2,
                             "response_format": {"type": "json_object"}})
             return r.json()["choices"][0]["message"]["content"]

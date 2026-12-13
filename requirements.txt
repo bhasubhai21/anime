@@ -7,3 +7,4 @@ soundfile==0.14.0
 Pillow==13.0.0.post1
 google-api-python-client==2.204.1
 google-auth==2.63.5
+edge-tts==7.4.2

@@ -86,7 +86,7 @@ def cmd_run(a):
         _out(**{"continue": "false", "job_id": job})
         return 1
     save_state(storage, st)
-    usage = Usage(storage, int(os.getenv("TTS_MONTHLY_CHAR_CAP", "900000")))
+    usage = Usage(storage, int(os.getenv("TTS_MONTHLY_CHAR_CAP") or "900000"))
     tmp = Path(tempfile.mkdtemp(prefix="dub-"))
     ctx = Ctx(storage, _engines(), cfg, st, Budget(a.budget_minutes), usage, tmp)
     try:
