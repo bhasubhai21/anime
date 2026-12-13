@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.env
+cookies.txt
+*.cookies
+*.token
+tmp/
+work/
+local-storage/
+# Never commit secrets, cookies, tokens, videos or audio:
+*.mp4
+*.mkv
+*.webm
+*.wav
+*.flac
+*.mp3
+!assets/music/*.mp3

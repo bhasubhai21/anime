@@ -1,0 +1,9 @@
+# Versions tested together. yt-dlp is installed separately (latest) by the workflow
+# because YouTube changes often and old yt-dlp versions stop working.
+requests==2.34.2
+PyYAML==6.0.3
+numpy==2.5.4
+soundfile==0.14.0
+Pillow==13.0.0.post1
+google-api-python-client==2.204.1
+google-auth==2.63.5

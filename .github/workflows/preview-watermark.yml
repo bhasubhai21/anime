@@ -1,0 +1,58 @@
+name: Preview watermark box
+
+# Saves two pictures (before/after) to your PRIVATE Drive folder "auto-dub/previews",
+# so you can tune watermark_remove / watermark_add in config/channels.yaml.
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "YouTube link (public in a public repo; leave empty to use the NEXT_JOB_URL secret)"
+        required: false
+        default: ""
+      source_channel:
+        default: "hindi"
+      target_channel:
+        default: "english"
+      at_second:
+        description: "Which second of the video to look at"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+          pip install -U yt-dlp
+      - name: Preview
+        env:
+          IN_URL: ${{ inputs.source_url }}
+          IN_SRC: ${{ inputs.source_channel }}
+          IN_TGT: ${{ inputs.target_channel }}
+          IN_AT: ${{ inputs.at_second }}
+          JOB_SOURCE_URL: ${{ secrets.NEXT_JOB_URL }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+          YTDLP_EXTRA_ARGS: ${{ vars.YTDLP_EXTRA_ARGS }}
+        run: |
+          args=(preview --source-channel "$IN_SRC" --target-channel "$IN_TGT" --at "$IN_AT")
+          [ -n "$IN_URL" ] && args+=(--url "$IN_URL")
+          python -m dubber "${args[@]}"
+      - name: Remove cookie file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cookies.txt"

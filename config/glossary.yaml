@@ -1,0 +1,6 @@
+# Names and terms that must always be translated the same way.
+# Key format: "<source language>><target language>". Add every anime character/place/technique name.
+hi>en:
+  # "नारुतो": "Naruto"
+en>hi:
+  # "Naruto": "नारुतो"

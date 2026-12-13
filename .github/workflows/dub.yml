@@ -1,0 +1,117 @@
+name: Dub video
+
+# Start it by hand from the GitHub app or website (Actions > Dub video > Run workflow).
+# Nothing runs on its own, and only people with write access to this repo can start it.
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "YouTube link. WARNING: inputs are public in a public repo. For unlisted/private videos leave empty and use the NEXT_JOB_URL secret."
+        required: false
+        default: ""
+      job_id:
+        description: "Resume an unfinished job (leave empty for a new video)"
+        required: false
+        default: ""
+      source_channel:
+        description: "Channel key the video comes from (config/channels.yaml)"
+        default: "hindi"
+      target_channel:
+        description: "Channel key to dub for and upload to"
+        default: "english"
+      source_watermark:
+        description: "Does the video have the source channel's watermark baked in? (yes/no)"
+        default: "yes"
+      target_watermark:
+        description: "Add the target channel's watermark? (yes/no)"
+        default: "yes"
+      test_seconds:
+        description: "Test mode: only dub the first N seconds and do NOT upload (0 = full video)"
+        default: "0"
+      music:
+        description: "Optional music file name from assets/music/ (leave empty for none)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: write      # only used to start the next run of this same workflow
+
+concurrency:
+  group: dub
+  cancel-in-progress: false
+
+jobs:
+  dub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350        # GitHub stops any job at 6 hours; the script stops itself earlier
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+          pip install -U yt-dlp
+
+      - name: Dub
+        id: dub
+        env:
+          # inputs go through env variables (never pasted into the script)
+          IN_URL: ${{ inputs.source_url }}
+          IN_JOB: ${{ inputs.job_id }}
+          IN_SRC: ${{ inputs.source_channel }}
+          IN_TGT: ${{ inputs.target_channel }}
+          IN_SRC_WM: ${{ inputs.source_watermark }}
+          IN_TGT_WM: ${{ inputs.target_watermark }}
+          IN_TEST: ${{ inputs.test_seconds }}
+          IN_MUSIC: ${{ inputs.music }}
+          # secrets
+          JOB_SOURCE_URL: ${{ secrets.NEXT_JOB_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          YT_REFRESH_1: ${{ secrets.YT_REFRESH_1 }}
+          YT_REFRESH_2: ${{ secrets.YT_REFRESH_2 }}
+          YT_REFRESH_3: ${{ secrets.YT_REFRESH_3 }}
+          YT_REFRESH_4: ${{ secrets.YT_REFRESH_4 }}
+          YT_REFRESH_5: ${{ secrets.YT_REFRESH_5 }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+          # optional settings (Settings > Secrets and variables > Actions > Variables)
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_MODEL_2: ${{ vars.GEMINI_MODEL_2 }}
+          GROQ_STT_MODEL: ${{ vars.GROQ_STT_MODEL }}
+          GROQ_LLM_MODEL: ${{ vars.GROQ_LLM_MODEL }}
+          TTS_MONTHLY_CHAR_CAP: ${{ vars.TTS_MONTHLY_CHAR_CAP }}
+          YTDLP_EXTRA_ARGS: ${{ vars.YTDLP_EXTRA_ARGS }}
+          BUDGET_MINUTES: ${{ vars.BUDGET_MINUTES }}
+        run: |
+          args=(run --budget-minutes "${BUDGET_MINUTES:-300}")
+          [ -n "$IN_JOB" ] && args+=(--job "$IN_JOB")
+          [ -n "$IN_URL" ] && args+=(--url "$IN_URL")
+          args+=(--source-channel "$IN_SRC" --target-channel "$IN_TGT")
+          args+=(--source-watermark "$IN_SRC_WM" --target-watermark "$IN_TGT_WM")
+          [ -n "$IN_MUSIC" ] && args+=(--music "$IN_MUSIC")
+          if [ "${IN_TEST:-0}" != "0" ]; then args+=(--limit-seconds "$IN_TEST" --no-upload); fi
+          python -m dubber "${args[@]}"
+
+      - name: Continue in a new run
+        if: steps.dub.outputs.continue == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT_JOB: ${{ steps.dub.outputs.job_id }}
+        run: gh workflow run dub.yml --ref "${{ github.ref_name }}" -f job_id="$NEXT_JOB"
+
+      - name: Remove cookie file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cookies.txt"

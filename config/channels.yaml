@@ -1,0 +1,31 @@
+# One entry per YouTube channel. Channel NAMES and watermark positions are not secret,
+# but never put keys, tokens or cookies in this file (it is public).
+channels:
+  hindi:
+    lang: hi
+    # Where THIS channel's watermark sits inside its videos (pixels, measured on the video's own size).
+    # Used only when a Hindi video is the SOURCE and has a watermark baked in. Remove the block if none.
+    watermark_remove: {x: 40, y: 30, w: 320, h: 70}
+
+  english:
+    lang: en
+    token_env: YT_REFRESH_1            # GitHub secret holding this channel's login token
+    tts:
+      engine: google                   # google | edge
+      voice: en-US-Neural2-D           # change to any voice from Google's list
+    # Your watermark/logo for this channel. Delete the whole block for NO watermark.
+    # Put the PNG (transparent background) in assets/watermarks/.
+    watermark_add: {file: assets/watermarks/english.png, position: top_right, margin: 24, scale: 0.15, opacity: 0.85}
+    upload:
+      privacy: private                 # private first; publish yourself after a check
+      category_id: "24"
+      synthetic_media: true            # tells YouTube the voice is AI generated
+    thumbnail:
+      mode: original                   # original | frame_text | none
+
+  # Example for a Hindi dub of an English video:
+  # hindi_dub:
+  #   lang: hi
+  #   token_env: YT_REFRESH_2
+  #   tts: {engine: google, voice: hi-IN-Neural2-A}
+  #   upload: {privacy: private}
